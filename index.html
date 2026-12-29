@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Course Finder</title>
+  <style>
+:root { color-scheme: light dark; --bg:#eef3f1; --card:#fff; --text:#14302b; --accent:#0f766e; --line:#c5d6d1; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#10201d; --card:#19302b; --text:#e4f0ed; --accent:#2a9d90; --line:#315049; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui, sans-serif; }
+main { max-width:680px; margin:auto; padding:2rem 1rem; }
+h1 { line-height:1.15; }
+form, article { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:1.2rem; }
+fieldset { border:0; padding:0; margin:0 0 1rem; }
+.chips { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.5rem; }
+.chips label { border:1px solid var(--line); border-radius:99px; padding:.35rem .8rem; cursor:pointer; }
+.chips label:has(:checked) { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+select { display:block; margin:.3rem 0 1rem; padding:.5rem; font:inherit; }
+button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:.7rem 1.2rem; font:inherit; cursor:pointer; }
+article { margin-top:1rem; }
+article h2 { margin:0; font-size:1.1rem; }
+meter { width:100%; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Find courses that fit what you like</h1>
+    <p>Pick your interests and level, then see your best matches.</p>
+
+    <form id="form">
+      <fieldset>
+        <legend>Your interests</legend>
+        <div id="interests" class="chips"></div>
+      </fieldset>
+      <label>Your level
+        <select id="level">
+          <option value="1">Beginner</option>
+          <option value="2">Intermediate</option>
+          <option value="3">Advanced</option>
+        </select>
+      </label>
+      <button type="submit">Recommend courses</button>
+    </form>
+
+    <section id="results" aria-live="polite"></section>
+  </main>
+  <script>
+// Add your own courses here
+const courses = [
+  { name: "Web Development Basics", level: 1, tags: ["Web", "Design"] },
+  { name: "Full Stack JavaScript", level: 2, tags: ["Web", "Programming"] },
+  { name: "Python for Beginners", level: 1, tags: ["Programming", "AI", "Data"] },
+  { name: "Machine Learning", level: 3, tags: ["AI", "Data"] },
+  { name: "Data Analysis with SQL", level: 2, tags: ["Data"] },
+  { name: "UI/UX Design", level: 1, tags: ["Design"] },
+  { name: "Ethical Hacking", level: 2, tags: ["Security", "Networking"] },
+  { name: "Cloud Computing", level: 2, tags: ["Cloud", "Networking"] },
+  { name: "Android App Development", level: 2, tags: ["Mobile", "Programming"] }
+];
+
+const box = document.getElementById("interests");
+const results = document.getElementById("results");
+const allTags = [...new Set(courses.flatMap(c => c.tags))];
+
+box.innerHTML = allTags
+  .map(t => `<label><input type="checkbox" value="${t}"> ${t}</label>`)
+  .join("");
+
+// Score = 80% interest match + 20% level match
+function recommend(interests, level) {
+  return courses
+    .map(course => {
+      const matched = course.tags.filter(t => interests.includes(t));
+      const interestScore = matched.length / interests.length;
+      const levelScore = 1 - Math.abs(course.level - level) / 2;
+      return { ...course, matched, score: Math.round(interestScore * 80 + levelScore * 20) };
+    })
+    .filter(c => c.matched.length > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4);
+}
+
+document.getElementById("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const interests = [...box.querySelectorAll("input:checked")].map(i => i.value);
+  const level = Number(document.getElementById("level").value);
+
+  if (!interests.length) {
+    results.innerHTML = "<p>Pick at least one interest to see courses.</p>";
+    return;
+  }
+
+  results.innerHTML = recommend(interests, level).map(c => `
+    <article>
+      <h2>${c.name}</h2>
+      <p>${["Beginner", "Intermediate", "Advanced"][c.level - 1]}. Matches: ${c.matched.join(", ")}</p>
+      <meter min="0" max="100" value="${c.score}"></meter>
+      <p>${c.score}% match</p>
+    </article>`).join("");
+});
+  </script>
+</body>
+</html>
